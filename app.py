@@ -6,7 +6,7 @@ import re
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="DRIDMA RIVAS | Estadísticas", page_icon="🥎", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="DRIDMA RIVAS | Estad铆sticas", page_icon="馃", layout="wide", initial_sidebar_state="collapsed")
 
 BASE = Path(__file__).resolve().parent
 DATA = BASE / "data"
@@ -14,6 +14,8 @@ LOGO = BASE / "assets" / "logo_Dridma.png"
 
 NAVY = "#09244D"
 ORANGE = "#FF6500"
+
+OFFENSE_DISPLAY_COLUMNS = ['AB', 'H', 'BB', 'K', 'R', 'RBI', 'AVG', 'OPS', '2B', '3B', 'HR', 'TB', 'HBP', 'SH', 'SF', 'IBB', 'SB', 'CS']
 
 st.markdown("""
 <style>
@@ -29,7 +31,7 @@ st.markdown("""
     .dridma-kpi-label { font-size: clamp(.64rem,2.5vw,.92rem); color: #FFFFFF; font-weight: 700; text-transform: uppercase; letter-spacing: .025em; white-space: nowrap; }
     .dridma-kpi-value { font-size: clamp(2rem,8vw,3.15rem); font-weight: 850; color: #FF6500; line-height: 1.15; margin-top: 3px; }
     div[data-testid="stTabs"] button { font-weight: 700; color: #09244D; }
-    /* Pestañas compactas y adaptables a la pantalla. */
+    /* Pesta帽as compactas y adaptables a la pantalla. */
     div[data-testid="stTabs"] [data-baseweb="tab-list"] {
         display: flex !important;
         width: 100% !important;
@@ -123,7 +125,7 @@ st.markdown("""
         .dridma-kpis { gap: 6px; }
         .dridma-kpi { border-radius: 9px; padding: 12px 3px; }
     }
-    /* Ajuste fino V4.3: reducir separación entre pestañas. */
+    /* Ajuste fino V4.3: reducir separaci贸n entre pesta帽as. */
     div[data-testid="stTabs"] [data-baseweb="tab-list"] {
         gap: 0 !important;
         column-gap: 0 !important;
@@ -142,7 +144,7 @@ st.markdown("""
         white-space: nowrap !important;
     }
 
-    /* Distribución de AB: barras que crecen hacia la izquierda. */
+    /* Distribuci贸n de AB: barras que crecen hacia la izquierda. */
     .dridma-count-table .dridma-ab-track {
         width: 108px; height: 13px; background: #EAF0F7;
         border-radius: 3px; display: flex; justify-content: flex-end;
@@ -165,7 +167,7 @@ st.markdown("""
     div.st-key-dridma_top_nav button [data-testid="stMarkdownContainer"] { display: flex; flex-direction: column; align-items: center; gap: 0; }
     div.st-key-dridma_top_nav button:hover { color: #FF6500; }
 
-    /* Menú secundario: fondo blanco y selección naranja. */
+    /* Men煤 secundario: fondo blanco y selecci贸n naranja. */
     div.st-key-dridma_top_nav .st-key-dridma_sub_nav_row {
         background: #FFFFFF; padding: 2px 6px;
     }
@@ -180,7 +182,7 @@ st.markdown("""
     }
 
 
-    /* Navegación fija bajo la cabecera nativa de Streamlit (altura 3.75rem). */
+    /* Navegaci贸n fija bajo la cabecera nativa de Streamlit (altura 3.75rem). */
     .block-container { padding-top: calc(3.75rem + 96px) !important; }
     .block-container:has(.st-key-dridma_top_nav):not(:has(.st-key-dridma_sub_nav_row)) { padding-top: calc(3.75rem + 56px) !important; }
     div.st-key-dridma_top_nav {
@@ -211,7 +213,7 @@ st.markdown("""
 
 
 
-    /* El contenedor de st.empty añade un bloque vertical intermedio. */
+    /* El contenedor de st.empty a帽ade un bloque vertical intermedio. */
     div.st-key-dridma_top_nav,
     div.st-key-dridma_top_nav [data-testid="stVerticalBlock"],
     div.st-key-dridma_top_nav [data-testid="stLayoutWrapper"],
@@ -224,10 +226,10 @@ st.markdown("""
     }
     div.st-key-dridma_top_nav .st-key-dridma_sub_nav_row { margin: 0 !important; }
 
-    /* Acercar el logotipo a la navegación sin cambiar su tamaño. */
+    /* Acercar el logotipo a la navegaci贸n sin cambiar su tama帽o. */
     div.st-key-dridma_logo { margin-top: -28px !important; }
 
-    /* Selector de torneos por año, independiente de la navegación. */
+    /* Selector de torneos por a帽o, independiente de la navegaci贸n. */
     div[class*="st-key-dridma_"][class*="_selector"] { border: 1px solid #DDE4EE; border-radius: 12px; padding: 10px; }
     div[class*="st-key-dridma_"][class*="_selector"] [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 8px !important; }
     div[class*="st-key-dridma_"][class*="_selector"] [data-testid="stColumn"] { min-width: 0 !important; }
@@ -250,7 +252,7 @@ st.markdown("""
 
 EXCEL = DATA / "db_Dridma_Stats.xlsx"
 
-# Adaptación del esquema HTML-to-Excel al esquema usado por la interfaz original.
+# Adaptaci贸n del esquema HTML-to-Excel al esquema usado por la interfaz original.
 COLUMNAS = {
     "db_Ofensiva": {"Torneo": "TORNEO", "ab": "AB", "h": "H", "bb": "BB", "r": "R", "rbi": "RBI", "so": "SO", "double": "2B", "triple": "3B", "hr": "HR", "tb": "TB", "hbp": "HBP", "sh": "SH", "sf": "SF", "ibb": "IBB", "sb": "SB", "cs": "CS"},
     "db_Defensiva": {"Torneo": "TORNEO", "field_a": "A", "field_po": "PO", "field_e": "E", "field_dp": "DP", "field_pb": "PB"},
@@ -287,9 +289,9 @@ def divide(a: pd.Series, b: pd.Series) -> pd.Series:
 STAT_HELP = {
     "G": "Partidos jugados", "AB": "Turnos oficiales al bate", "H": "Hits o imparables",
     "2B": "Dobles", "3B": "Triples", "HR": "Jonrones", "RBI": "Carreras impulsadas",
-    "R": "Carreras anotadas o permitidas, según la tabla", "BB": "Bases por bolas",
+    "R": "Carreras anotadas o permitidas, seg煤n la tabla", "BB": "Bases por bolas",
     "SO": "Ponches", "K": "Ponches", "AVG": "Promedio de bateo: H / AB",
-    "OPS": "OBP + SLG (en esta aplicación se presenta multiplicado por 1000)",
+    "OPS": "OBP + SLG (en esta aplicaci贸n se presenta multiplicado por 1000)",
     "OBP": "Porcentaje de embasado", "SLG": "Promedio de bases totales por turno oficial",
     "TB": "Bases totales", "HBP": "Golpeado por lanzamiento", "SH": "Toque de sacrificio",
     "SF": "Elevado de sacrificio", "IBB": "Base por bolas intencional",
@@ -300,7 +302,7 @@ STAT_HELP = {
     "ER": "Carreras limpias permitidas", "EFE": "Efectividad: carreras limpias por 7 entradas (ERA)",
     "ERA": "Promedio de carreras limpias por 7 entradas",
     "Picheos": "Lanzamientos realizados", "Strikes": "Lanzamientos contabilizados como strike",
-    "TORNEO": "Torneo de participación", "Equipo": "Código de tres letras del equipo rival",
+    "TORNEO": "Torneo de participaci贸n", "Equipo": "C贸digo de tres letras del equipo rival",
     "Lanzador": "Lanzador rival (apellido e inicial)",
 }
 
@@ -310,7 +312,7 @@ def short_player_name(full_name: str) -> str:
     if not name or name.lower() in ("nan", "desconocido", "total"):
         return name
     # El diccionario se construye con el nombre ORIGINAL, que distingue
-    # inequívocamente apellidos en MAYÚSCULAS de nombres de pila.
+    # inequ铆vocamente apellidos en MAY脷SCULAS de nombres de pila.
     if name in PLAYER_SHORT_NAMES:
         return PLAYER_SHORT_NAMES[name]
     # Respaldo para nombres completos fuera de db_Nombres: Nombre Apellido.
@@ -334,7 +336,7 @@ def short_source_name(full_name: str) -> str:
 
 
 # Se completa tras cargar db_Nombres. Evita inferir el orden de un
-# nombre ya normalizado (por ejemplo, «Benitez Gabriel»).
+# nombre ya normalizado (por ejemplo, 芦Benitez Gabriel禄).
 PLAYER_SHORT_NAMES: dict[str, str] = {}
 
 
@@ -348,14 +350,14 @@ def render_table(df: pd.DataFrame, columns: list[str], formats: dict[str, str] |
         for col in columns:
             value = row[col]
             if pd.isna(value):
-                display = "—"
+                display = "鈥?
             elif col in formats:
                 display = format(value, formats[col])
             elif isinstance(value, Number) and not isinstance(value, bool):
                 display = f"{value:g}"
             else:
                 display = str(value)
-            if col == "Jugador" and display != "—":
+            if col == "Jugador" and display != "鈥?:
                 display = short_player_name(display)
             cells.append(f"<td>{escape(display)}</td>")
         rows.append("<tr>" + "".join(cells) + "</tr>")
@@ -368,10 +370,10 @@ def render_table(df: pd.DataFrame, columns: list[str], formats: dict[str, str] |
 def render_count_performance(df: pd.DataFrame) -> None:
     """Tabla por conteo con barras de AB alineadas a la derecha.
 
-    Las barras se escalan respecto al máximo AB entre conteos individuales;
-    TOTAL no tiene barra y mantiene sus valores numéricos.
+    Las barras se escalan respecto al m谩ximo AB entre conteos individuales;
+    TOTAL no tiene barra y mantiene sus valores num茅ricos.
     """
-    headers = ["Conteo", "AB-📊", "AB", "H", "AVG"]
+    headers = ["Conteo", "AB-馃搳", "AB", "H", "AVG"]
     max_ab = pd.to_numeric(
         df.loc[df["Conteo"].astype(str).ne("TOTAL"), "AB"], errors="coerce"
     ).max()
@@ -386,9 +388,9 @@ def render_count_performance(df: pd.DataFrame) -> None:
         width = (100.0 * float(ab) / max_ab) if max_ab and pd.notna(ab) and not total else 0.0
         bar = (f'<div class="dridma-ab-track"><div class="dridma-ab-fill" '
                f'style="width:{width:.2f}%"></div></div>') if not total else ""
-        avg_text = f"{float(avg):.3f}" if pd.notna(avg) else "—"
-        ab_text = f"{int(ab)}" if pd.notna(ab) else "—"
-        hits_text = f"{int(hits)}" if pd.notna(hits) else "—"
+        avg_text = f"{float(avg):.3f}" if pd.notna(avg) else "鈥?
+        ab_text = f"{int(ab)}" if pd.notna(ab) else "鈥?
+        hits_text = f"{int(hits)}" if pd.notna(hits) else "鈥?
         row_class = ' class="dridma-count-total"' if total else ""
         body.append(f'<tr{row_class}><td>{escape(count)}</td><td>{bar}</td>'
                     f'<td>{escape(ab_text)}</td><td>{escape(hits_text)}</td>'
@@ -401,7 +403,7 @@ def render_count_performance(df: pd.DataFrame) -> None:
 
 
 def render_games(df: pd.DataFrame) -> None:
-    """Tarjetas legibles en móvil; usa códigos de equipo para identificar DRIDMA."""
+    """Tarjetas legibles en m贸vil; usa c贸digos de equipo para identificar DRIDMA."""
     for _, game in df.iterrows():
         first_is_dri = str(game["Equipo 1"]).strip().upper() == "DRI"
         second_is_dri = str(game["Equipo 2"]).strip().upper() == "DRI"
@@ -412,8 +414,8 @@ def render_games(df: pd.DataFrame) -> None:
         opponent = game["Eq2"] if first_is_dri else game["Eq1"]
         opponent = str(opponent).strip() if pd.notna(opponent) else "Rival"
         opponent_code = str(game["Equipo 2"] if first_is_dri else game["Equipo 1"]).strip().upper()
-        # El nombre del Excel puede incluir ya el código al final: «Equipo (CRO)».
-        # Lo retiramos para que el código aparezca siempre en una segunda línea.
+        # El nombre del Excel puede incluir ya el c贸digo al final: 芦Equipo (CRO)禄.
+        # Lo retiramos para que el c贸digo aparezca siempre en una segunda l铆nea.
         opponent = re.sub(r"\s*\([A-Za-z]{3}\)\s*$", "", opponent).strip()
         if opponent.upper().startswith("DRI"):
             opponent = "Rival"
@@ -425,12 +427,12 @@ def render_games(df: pd.DataFrame) -> None:
         status_class = "dridma-win" if our_score > their_score else "dridma-loss" if our_score < their_score else ""
         date = pd.to_datetime(game["Fecha"], errors="coerce")
         date_text = date.strftime("%d/%m/%Y") if pd.notna(date) else "Fecha no disponible"
-        symbol = "✅" if our_score > their_score else "❌" if our_score < their_score else "➖"
+        symbol = "鉁? if our_score > their_score else "鉂? if our_score < their_score else "鉃?
         st.markdown(f'''<div class="dridma-game">
           <div class="dridma-game-result {status_class}" role="img" aria-label="{status}">{symbol}</div><div class="dridma-game-body"><div class="dridma-game-top">{escape(date_text)}</div>
           <div class="dridma-game-score">
             <div class="dridma-team"><span class="dridma-team-name">Dridma Rivas</span><span class="dridma-team-code">(DRI)</span><span class="dridma-score dridma-score-home">{our_score}</span></div>
-            <div class="dridma-vs">–</div>
+            <div class="dridma-vs">鈥?/div>
             <div class="dridma-team"><span class="dridma-team-name">{escape(opponent)}</span><span class="dridma-team-code">({escape(opponent_code)})</span><span class="dridma-score">{their_score}</span></div>
           </div></div>
         </div>''', unsafe_allow_html=True)
@@ -469,7 +471,7 @@ def stat_cards(stats: list[tuple[str, str]]) -> None:
 
 
 def short_tournament_name(name: str) -> str:
-    """Etiqueta compacta para las tablas de estadísticas por torneo."""
+    """Etiqueta compacta para las tablas de estad铆sticas por torneo."""
     original = str(name)
     year = re.search(r"\b(?:19|20)\d{2}\b", original)
     if not year:
@@ -493,7 +495,7 @@ def player_tournament_table(source: pd.DataFrame, player: str, fields: list[str]
         slg = divide(grouped["TB"], grouped["AB"])
         grouped["OPS"] = ((obp.fillna(0) + slg.fillna(0)) * 1000).round().astype(int)
         grouped = grouped.rename(columns={"SO": "K"})
-        return grouped[["TORNEO", "AVG", "OPS", "AB", "H", "R", "RBI", "HR", "BB", "K"]]
+        return grouped[["TORNEO", *OFFENSE_DISPLAY_COLUMNS]]
     if kind == "pitching":
         grouped["IP"] = (grouped["OUTS"] // 3).astype(str) + "." + (grouped["OUTS"] % 3).astype(str)
         grouped["EFE"] = divide(7 * grouped["ER"], grouped["OUTS"] / 3).round(2)
@@ -537,8 +539,8 @@ def plate_discipline_by_tournament(turns_df: pd.DataFrame, pitches_df: pd.DataFr
     if turns.empty:
         return pd.DataFrame(columns=["TORNEO", "P/PA", "1st Pitch Swing%", "AVG", "AVG RISP"])
     turns["Swing"] = turns["Swing"].astype(bool).astype(int)
-    # El estado de las bases corresponde al INICIO de la aparición.
-    # Se clasifican únicamente los resultados oficiales interpretables.
+    # El estado de las bases corresponde al INICIO de la aparici贸n.
+    # Se clasifican 煤nicamente los resultados oficiales interpretables.
     stats = turns["Resultado"].map(lambda value: offensive_event_stats(value, True))
     turns["AB"] = stats.map(lambda v: v[0] if v is not None else 0)
     turns["H"] = stats.map(lambda v: v[1] if v is not None else 0)
@@ -568,7 +570,7 @@ def plate_discipline_by_tournament(turns_df: pd.DataFrame, pitches_df: pd.DataFr
 
 def offensive_count_performance(turns_df: pd.DataFrame, pitches_df: pd.DataFrame,
                                 player: str, name_map: dict[str, str]) -> pd.DataFrame:
-    """AB y hits por conteo previo al último lanzamiento de cada AB confirmado.
+    """AB y hits por conteo previo al 煤ltimo lanzamiento de cada AB confirmado.
 
     Se excluyen bases por bolas, pelotazos y sacrificios sin AB. Los resultados
     no clasificables no se cuentan como outs ni como turnos oficiales.
@@ -640,7 +642,7 @@ def offensive_event_stats(result: str, confirmed: bool) -> tuple[int, int, int, 
 
 
 def short_pitcher_name(full_name: str) -> str:
-    """Formato visual común para lanzadores y jugadores."""
+    """Formato visual com煤n para lanzadores y jugadores."""
     return short_source_name(full_name)
 
 
@@ -677,9 +679,9 @@ def offense_by_pitcher(turns_df: pd.DataFrame, player: str, name_map: dict[str, 
 
 
 
-# ETAPA 2: navegación y fichas individuales por categoría.
+# ETAPA 2: navegaci贸n y fichas individuales por categor铆a.
 def tournament_filter(key: str, available: list[str]) -> list[str]:
-    """Selector múltiple por año, con estado independiente por sección."""
+    """Selector m煤ltiple por a帽o, con estado independiente por secci贸n."""
     available = list(available)
     state_key = f"{key}_selected"
     if state_key not in st.session_state:
@@ -703,7 +705,7 @@ def tournament_filter(key: str, available: list[str]) -> list[str]:
         groups.setdefault(match.group(0) if match else "Otros", []).append(t)
     with st.container(key=f"{key}_selector"):
         title, action = st.columns([3, 1])
-        title.markdown(f"**Torneos · {len(st.session_state[state_key])} de {len(available)}**")
+        title.markdown(f"**Torneos 路 {len(st.session_state[state_key])} de {len(available)}**")
         action.button("Ninguno" if len(st.session_state[state_key]) == len(available) else "Todos", key=f"{key}_toggle_all", on_click=toggle_all, use_container_width=True)
         years = sorted(groups)
         for start in range(0, len(years), 2):
@@ -721,7 +723,7 @@ def tournament_filter(key: str, available: list[str]) -> list[str]:
 
 
 def aggregate_tables(offense: pd.DataFrame, defense: pd.DataFrame, pitching: pd.DataFrame):
-    """Conserva las fórmulas y las columnas de las tablas originales."""
+    """Conserva las f贸rmulas y las columnas de las tablas originales."""
     offense_fields = ["AB", "H", "BB", "R", "RBI", "SO", "2B", "3B", "HR", "TB", "HBP", "SH", "SF", "IBB", "SB", "CS"]
     defense_fields = ["A", "PO", "E", "DP", "PB"]
     pitching_fields = ["H", "R", "ER", "BB", "K", "Picheos", "Strikes"]
@@ -739,7 +741,7 @@ def aggregate_tables(offense: pd.DataFrame, defense: pd.DataFrame, pitching: pd.
     whole_innings = pitching["IP"].astype(int)
     partial_outs = ((pitching["IP"] - whole_innings) * 10).round().astype(int)
     if not partial_outs.isin([0, 1, 2]).all():
-        st.error("Hay valores de IP no válidos en db_Picheo.")
+        st.error("Hay valores de IP no v谩lidos en db_Picheo.")
         st.stop()
     pitching["OUTS"] = whole_innings * 3 + partial_outs
     pitching_table = pitching.groupby("Jugador", as_index=False)[pitching_fields + ["OUTS"]].sum()
@@ -761,7 +763,7 @@ main = st.session_state.get("dridma_main_menu", "Equipo")
 secondary_options = ["Ofensiva", "Defensiva", "Picheo", "Scores"] if main == "Equipo" else []
 secondary_active = st.session_state.get("dridma_team_tab_saved", "Ofensiva") if main == "Equipo" else None
 
-# Navegación superior: menú principal seguido del secundario.
+# Navegaci贸n superior: men煤 principal seguido del secundario.
 with st.container(key="dridma_top_nav"):
     with st.container(key="dridma_main_nav_row"):
         columns = st.columns(3, gap="small")
@@ -795,7 +797,7 @@ if main == "Abreviaturas":
                      column_config={"Abreviatura": st.column_config.TextColumn(width="small"),
                                     "Significado": st.column_config.TextColumn(width="large")})
     st.markdown("**Torneos**")
-    st.dataframe(pd.DataFrame({"Código": ["SC25", "SC26", "MC25", "MC26"],
+    st.dataframe(pd.DataFrame({"C贸digo": ["SC25", "SC26", "MC25", "MC26"],
                                "Torneo": ["Super Cup 2025", "Super Cup 2026", "Masters Cup 2025", "Masters Cup 2026"]}),
                  hide_index=True, use_container_width=True)
 
@@ -803,7 +805,7 @@ if main == "Abreviaturas":
 if main == "Equipo":
     selected = tournament_filter("dridma_team", tournaments)
     if not selected:
-        st.info("Selecciona al menos un torneo para visualizar las estadísticas.")
+        st.info("Selecciona al menos un torneo para visualizar las estad铆sticas.")
     else:
         o = offense.loc[offense["TORNEO"].isin(selected)].copy()
         d = defense.loc[defense["TORNEO"].isin(selected)].copy()
@@ -820,14 +822,14 @@ if main == "Equipo":
             totals = o[offense_fields].sum()
             ab = totals["AB"]
             denom = ab + totals["BB"] + totals["HBP"] + totals["SF"]
-            avg = f'{totals["H"] / ab:.3f}' if ab else "—"
-            ops = round(1000 * ((totals["H"] + totals["BB"] + totals["HBP"]) / denom + totals["TB"] / ab)) if ab and denom else "—"
+            avg = f'{totals["H"] / ab:.3f}' if ab else "鈥?
+            ops = round(1000 * ((totals["H"] + totals["BB"] + totals["HBP"]) / denom + totals["TB"] / ab)) if ab and denom else "鈥?
             kpis = [("AVG", avg), ("HR", int(totals["HR"])), ("OPS", ops)]
         elif tab == "Defensiva":
             kpis = [(col, int(d[col].sum())) for col in ["A", "E", "DP"]]
         elif tab == "Picheo":
             outs = int(p["OUTS"].sum())
-            kpis = [("IP", f"{outs // 3}.{outs % 3}"), ("K", int(p["K"].sum())), ("EFE", f'{21 * p["ER"].sum() / outs:.2f}' if outs else "—")]
+            kpis = [("IP", f"{outs // 3}.{outs % 3}"), ("K", int(p["K"].sum())), ("EFE", f'{21 * p["ER"].sum() / outs:.2f}' if outs else "鈥?)]
         else:
             kpis = [("Partidos", len(r)), ("Victorias", int(wins)), ("Derrotas", int(losses))]
         items = "".join(
@@ -838,12 +840,12 @@ if main == "Equipo":
         st.markdown(f'<div class="dridma-kpis">{items}</div>', unsafe_allow_html=True)
         if tab == "Ofensiva":
             render_table(offense_table.sort_values(["AVG", "H"], ascending=False),
-                ["Jugador", "AVG", "OPS", "AB", "H", "R", "RBI", "BB", "K", "2B", "3B", "HR", "TB", "HBP", "SH", "SF", "IBB", "SB", "CS"], {"AVG": ".3f"})
+                ["Jugador", *OFFENSE_DISPLAY_COLUMNS], {"AVG": ".3f"})
         elif tab == "Defensiva":
             render_table(defense_table.sort_values("PO", ascending=False), ["Jugador", "PO", "A", "E", "DP", "PB"])
         elif tab == "Picheo":
             render_table(pitching_table.sort_values("K", ascending=False),
-                ["Jugador", "IP", "EFE", "K", "H", "BB", "R", "ER", "Picheos", "Strikes"], {"EFE": ".2f"})
+                ["Jugador", "IP", "H", "K", "BB", "ER", "R", "EFE", "Picheos", "Strikes"], {"EFE": ".2f"})
         else:
             render_games(r.sort_values("Fecha"))
 elif main == "Jugadores":
@@ -856,7 +858,7 @@ elif main == "Jugadores":
                           placeholder="Escribe para buscar un jugador...", key="dridma_player",
                           on_change=remember_player)
     if player is None:
-        st.caption("Selecciona un jugador para consultar sus estadísticas.")
+        st.caption("Selecciona un jugador para consultar sus estad铆sticas.")
     else:
         available = sorted(set(offense.loc[offense["Jugador"].eq(player), "TORNEO"]) |
                            set(defense.loc[defense["Jugador"].eq(player), "TORNEO"]) |
@@ -869,7 +871,7 @@ elif main == "Jugadores":
                 st.session_state[f"dridma_player_tournaments_check_{t}"] = t in available
         selected = tournament_filter("dridma_player_tournaments", available)
         if not selected:
-            st.info("Selecciona al menos un torneo para visualizar las estadísticas.")
+            st.info("Selecciona al menos un torneo para visualizar las estad铆sticas.")
         else:
             player_offense = offense.loc[offense["TORNEO"].isin(selected)].copy()
             player_defense = defense.loc[defense["TORNEO"].isin(selected)].copy()
@@ -884,7 +886,7 @@ elif main == "Jugadores":
             p = pitching_table.loc[pitching_table["Jugador"] == player]
             available_tabs = [name for name, frame in [("Ofensiva", o), ("Defensiva", d), ("Picheo", p)] if not frame.empty]
             if not available_tabs:
-                st.info("No hay estadísticas disponibles para este jugador en los torneos seleccionados.")
+                st.info("No hay estad铆sticas disponibles para este jugador en los torneos seleccionados.")
             else:
                 previous_tab = st.session_state.get("dridma_player_tab_saved", "Ofensiva")
                 if previous_tab not in available_tabs:
@@ -893,7 +895,7 @@ elif main == "Jugadores":
                 secondary_active = previous_tab
                 st.markdown(
                     '<div class="dridma-profile">'
-                    '<div class="dridma-profile-label">DRIDMA RIVAS · JUGADORES</div>'
+                    '<div class="dridma-profile-label">DRIDMA RIVAS 路 JUGADORES</div>'
                     f'<div class="dridma-profile-name">{escape(player)}</div>'
                     f'<div class="dridma-profile-sub">{len(selected)} torneo(s) seleccionado(s)</div>'
                     '</div>', unsafe_allow_html=True
@@ -901,9 +903,9 @@ elif main == "Jugadores":
                 tab = secondary_active
                 if tab == "Ofensiva":
                     r = o.iloc[0]
-                    stat_cards([("AVG", f'{r["AVG"]:.3f}' if pd.notna(r["AVG"]) else "—"),
+                    stat_cards([("AVG", f'{r["AVG"]:.3f}' if pd.notna(r["AVG"]) else "鈥?),
                                 ("OPS", str(int(r["OPS"]))), ("HR", str(int(r["HR"])))])
-                    render_table(o, ["AB", "H", "R", "RBI", "BB", "K", "2B", "3B", "TB", "HBP", "SH", "SF", "IBB", "SB", "CS"])
+                    render_table(o, OFFENSE_DISPLAY_COLUMNS, {"AVG": ".3f"})
                     detail = player_tournament_table(player_offense, player, offense_fields, "offense")
                     if not detail.empty:
                         with st.expander("Ofensiva por torneo"):
@@ -932,18 +934,22 @@ elif main == "Jugadores":
                             by_team["AVG"] = divide(by_team["H"], by_team["AB"]).round(3)
                             by_team = by_team.sort_values(["AB", "H", "Equipo"], ascending=[False, False, True])
                             team_display = add_total_row(by_team, "Equipo")
-                            render_table(team_display, ["Equipo", *total_cols, "AVG"], {"AVG": ".3f"})
+                            display_cols = ["Equipo", *OFFENSE_DISPLAY_COLUMNS]
+                            render_table(team_display.rename(columns={"SO": "K"}).reindex(columns=display_cols), display_cols, {"AVG": ".3f"})
+                            st.caption("鈥? indicador no calculado en este desglose.")
                         if unresolved:
-                            st.caption(f"{unresolved} aparición(es) sin resultado confirmado o clasificable, excluidas de esta tabla.")
+                            st.caption(f"{unresolved} aparici贸n(es) sin resultado confirmado o clasificable, excluidas de esta tabla.")
 
                     with st.expander("Detalle contra lanzadores"):
                         if versus.empty:
                             st.caption("No hay turnos confirmados contra lanzadores en los torneos seleccionados.")
                         else:
                             versus_display = add_total_row(versus, "Lanzador")
-                            render_table(versus_display, ["Lanzador", "Equipo", *total_cols, "AVG"], {"AVG": ".3f"})
+                            display_cols = ["Lanzador", "Equipo", *OFFENSE_DISPLAY_COLUMNS]
+                            render_table(versus_display.rename(columns={"SO": "K"}).reindex(columns=display_cols), display_cols, {"AVG": ".3f"})
+                            st.caption("鈥? indicador no calculado en este desglose.")
                         if unresolved:
-                            st.caption(f"{unresolved} aparición(es) sin resultado confirmado o clasificable, excluidas de esta tabla.")
+                            st.caption(f"{unresolved} aparici贸n(es) sin resultado confirmado o clasificable, excluidas de esta tabla.")
 
                     with st.expander("Disciplina al plato por torneo", expanded=False):
                         discipline = plate_discipline_by_tournament(player_turns, player_pitches, player, mapping)
@@ -952,7 +958,7 @@ elif main == "Jugadores":
                         else:
                             render_table(discipline, ["TORNEO", "P/PA", "1st Pitch Swing%", "AVG", "AVG RISP"], {"P/PA": ".2f", "AVG": ".3f", "AVG RISP": ".3f"})
 
-                    with st.expander("Rendimiento ofensivo según conteo", expanded=False):
+                    with st.expander("Rendimiento ofensivo seg煤n conteo", expanded=False):
                         count_table = offensive_count_performance(player_turns, player_pitches, player, mapping)
                         if count_table.empty:
                             st.caption("No hay apariciones confirmadas con conteo final disponible.")
@@ -974,14 +980,14 @@ elif main == "Jugadores":
                 elif tab == "Picheo":
                     r = p.iloc[0]
                     stat_cards([("IP", str(r["IP"])),
-                                ("EFE", f'{r["EFE"]:.2f}' if pd.notna(r["EFE"]) else "—"),
+                                ("EFE", f'{r["EFE"]:.2f}' if pd.notna(r["EFE"]) else "鈥?),
                                 ("K", str(int(r["K"])))])
                     render_table(p, ["IP", "EFE", "K", "H", "BB", "R", "ER", "Picheos", "Strikes"], {"EFE": ".2f"})
                     detail = player_tournament_table(player_pitching, player, pitching_fields + ["OUTS"], "pitching")
                     if not detail.empty:
                         with st.expander("Picheo por torneo"):
                             render_table(detail, list(detail.columns), {"EFE": ".2f"})
-st.markdown('<div class="dridma-footer">DRIDMA RIVAS · Estadísticas del equipo</div>', unsafe_allow_html=True)
+st.markdown('<div class="dridma-footer">DRIDMA RIVAS 路 Estad铆sticas del equipo</div>', unsafe_allow_html=True)
 
 
 
