@@ -701,17 +701,17 @@ def render_spray_chart(turns_df, player, name_map):
             continue
         custom = [[escape(str(row.get(c,""))) for c in ["TORNEO","Equipo_Lanzador","Lanzador","Resultado"]] for _,row in rows.iterrows()]
         fig.add_trace(go.Scatter(x=rows.X,y=rows.Y,mode="markers",name=label,
-            marker=dict(size=10,color=color,line=dict(color="#09244D",width=1)),customdata=custom,
+            marker=dict(size=8,color=color,line=dict(color="#09244D",width=1)),customdata=custom,
             text=[f"{d:g} ft / {a:g} deg" for d,a in zip(rows.hitdistance,rows.hitpull)],
             hovertemplate="%{customdata[0]} | %{customdata[1]}<br>%{customdata[2]}<br>%{customdata[3]}<br>%{text}<extra>%{fullData.name}</extra>"))
     extent=max(300,float(data.hitdistance.max())+15)
-    fig.update_layout(height=430,margin=dict(l=4,r=4,t=4,b=4),paper_bgcolor="white",plot_bgcolor="white",
-        legend=dict(orientation="h",x=.5,xanchor="center",y=-.02,yanchor="top",font=dict(color="#09244D")),
-        xaxis=dict(visible=False,range=[-extent*.92,extent*.92],fixedrange=True),
-        yaxis=dict(visible=False,range=[-12,extent],scaleanchor="x",scaleratio=1,fixedrange=True),
+    fig.update_layout(height=245,margin=dict(l=2,r=2,t=2,b=2),paper_bgcolor="white",plot_bgcolor="white",
+        legend=dict(orientation="h",x=.5,xanchor="center",y=0,yanchor="top",font=dict(color="#09244D",size=11)),
+        xaxis=dict(visible=False,range=[-extent*.92,extent*.92],constrain="domain",fixedrange=True),
+        yaxis=dict(visible=False,range=[-12,extent],scaleanchor="x",scaleratio=1,constrain="domain",fixedrange=True),
         hovermode="closest")
     st.plotly_chart(fig,use_container_width=True,config={"displayModeBar":False})
-    st.caption(f"{len(data)} batazos registrados. Distancias en pies; campo esquematico (cerca de referencia: 250 ft). Otro: errores, elecciones del fildeador u otros resultados no clasificados como hit u out.")
+    st.caption(f"{len(data)} batazos registrados. Distancias en pies. Cerca de referencia: 250 ft.")
 
 
 def short_pitcher_name(full_name: str) -> str:
