@@ -639,6 +639,81 @@ def offensive_event_stats(result: str, confirmed: bool) -> tuple[int, int, int, 
     return None
 
 
+
+def spray_data(turns_df, player, name_map):
+    import math
+    required = {"Bateador", "Equipo_Bateador", "PA_Confirmada", "Resultado", "hitdistance", "hitpull", "Turno_ID"}
+    if not required.issubset(turns_df.columns):
+        return pd.DataFrame()
+    names = turns_df["Bateador"].astype(str).str.strip()
+    data = turns_df.loc[names.map(name_map).fillna(names).eq(player)
+        & turns_df["Equipo_Bateador"].astype(str).str.strip().str.upper().eq("DRI")
+        & turns_df["PA_Confirmada"].astype(str).str.lower().isin(["true", "1", "yes"])].copy()
+    for c in ["hitdistance", "hitpull"]:
+        data[c] = pd.to_numeric(data[c], errors="coerce")
+    data = data.loc[data["hitdistance"].gt(0) & data["hitpull"].between(-90, 90)
+                    & data["hitdistance"].map(math.isfinite)].drop_duplicates("Turno_ID").copy()
+    def category(result):
+        text = str(result).lower().split(".")[0]
+        if re.search(r"\bwalks?\b|\bstrikes? out\b|\bstruck out\b|\bhit by (?:a )?pitch\b", text):
+            return None
+        if re.search(r"\bhomers?\b|\bhome runs?\b", text):
+            return "HR"
+        if re.search(r"\bsingles?\b|\bdoubles?\b|\btriples?\b", text):
+            return "Hit"
+        if re.search(r"\bout\b|\bsacrifice\b|\bdouble play\b|\btriple play\b", text):
+            return "Out"
+        return "Otro"
+    data["Tipo"] = data["Resultado"].map(category)
+    data = data.dropna(subset=["Tipo"]).copy()
+    data["X"] = [d * math.sin(math.radians(a)) for d,a in zip(data.hitdistance,data.hitpull)]
+    data["Y"] = [d * math.cos(math.radians(a)) for d,a in zip(data.hitdistance,data.hitpull)]
+    return data
+
+
+def render_spray_chart(turns_df, player, name_map):
+    import math
+    import plotly.graph_objects as go
+    data = spray_data(turns_df, player, name_map)
+    if data.empty:
+        st.caption("No hay batazos con ubicacion registrada para esta seleccion.")
+        return
+    fig = go.Figure()
+    def sector(radius, angle, color, line):
+        points = [(-angle + 2 * angle * i / 100) for i in range(101)]
+        xs = [0] + [radius * math.sin(math.radians(a)) for a in points] + [0]
+        ys = [0] + [radius * math.cos(math.radians(a)) for a in points] + [0]
+        fig.add_trace(go.Scatter(x=xs,y=ys,mode="lines",fill="toself",fillcolor=color,
+            line=dict(color=line,width=1.5),hoverinfo="skip",showlegend=False))
+    sector(300, 65, "#DCE8D5", "#DCE8D5")
+    sector(250, 45, "#176B35", "#A97929")
+    sector(100, 45, "#B48735", "#B48735")
+    b = 60 / math.sqrt(2)
+    fig.add_trace(go.Scatter(x=[0,-b,0,b,0],y=[0,b,2*b,b,0],fill="toself",mode="lines",
+        fillcolor="#278D46",line=dict(color="#278D46"),hoverinfo="skip",showlegend=False))
+    for sign in [-1,1]:
+        fig.add_shape(type="line",x0=0,y0=0,x1=sign*250/math.sqrt(2),y1=250/math.sqrt(2),line=dict(color="white",width=1))
+    fig.add_shape(type="circle",x0=-8,x1=8,y0=38,y1=54,fillcolor="#B48735",line=dict(width=0))
+    fig.add_trace(go.Scatter(x=[-b,0,b,0],y=[b,2*b,b,0],mode="markers",marker=dict(symbol="diamond",size=7,color="white"),hoverinfo="skip",showlegend=False))
+    for label,color in [("Hit","#65DC79"),("Out","#EF5350"),("HR","#FF9F19"),("Otro","#B9A5F5")]:
+        rows = data.loc[data.Tipo.eq(label)]
+        if rows.empty:
+            continue
+        custom = [[escape(str(row.get(c,""))) for c in ["TORNEO","Equipo_Lanzador","Lanzador","Resultado"]] for _,row in rows.iterrows()]
+        fig.add_trace(go.Scatter(x=rows.X,y=rows.Y,mode="markers",name=label,
+            marker=dict(size=10,color=color,line=dict(color="#09244D",width=1)),customdata=custom,
+            text=[f"{d:g} ft / {a:g} deg" for d,a in zip(rows.hitdistance,rows.hitpull)],
+            hovertemplate="%{customdata[0]} | %{customdata[1]}<br>%{customdata[2]}<br>%{customdata[3]}<br>%{text}<extra>%{fullData.name}</extra>"))
+    extent=max(300,float(data.hitdistance.max())+15)
+    fig.update_layout(height=430,margin=dict(l=4,r=4,t=4,b=4),paper_bgcolor="white",plot_bgcolor="white",
+        legend=dict(orientation="h",x=.5,xanchor="center",y=-.02,yanchor="top",font=dict(color="#09244D")),
+        xaxis=dict(visible=False,range=[-extent*.92,extent*.92],fixedrange=True),
+        yaxis=dict(visible=False,range=[-12,extent],scaleanchor="x",scaleratio=1,fixedrange=True),
+        hovermode="closest")
+    st.plotly_chart(fig,use_container_width=True,config={"displayModeBar":False})
+    st.caption(f"{len(data)} batazos registrados. Distancias en pies; campo esquematico (cerca de referencia: 250 ft). Otro: errores, elecciones del fildeador u otros resultados no clasificados como hit u out.")
+
+
 def short_pitcher_name(full_name: str) -> str:
     """Formato visual común para lanzadores y jugadores."""
     return short_source_name(full_name)
@@ -959,6 +1034,9 @@ elif main == "Jugadores":
                         else:
                             render_count_performance(count_table)
                             st.caption("Solo turnos oficiales al bate (AB), agrupados por el conteo anterior al lanzamiento final. Se excluyen bases por bolas, pelotazos y sacrificios sin AB.")
+
+                    with st.expander("Distribuci\u00f3n de batazos", expanded=True):
+                        render_spray_chart(player_turns, player, mapping)
 
                 elif tab == "Defensiva":
                     r = d.iloc[0]
