@@ -15,8 +15,6 @@ LOGO = BASE / "assets" / "logo_Dridma.png"
 NAVY = "#09244D"
 ORANGE = "#FF6500"
 
-OFFENSE_DISPLAY_COLUMNS = ['AB', 'H', 'BB', 'K', 'R', 'RBI', 'AVG', 'OPS', '2B', '3B', 'HR', 'TB', 'HBP', 'SH', 'SF', 'IBB', 'SB', 'CS']
-
 st.markdown("""
 <style>
     .stApp { background: #FFFFFF; color: #09244D; }
@@ -495,7 +493,7 @@ def player_tournament_table(source: pd.DataFrame, player: str, fields: list[str]
         slg = divide(grouped["TB"], grouped["AB"])
         grouped["OPS"] = ((obp.fillna(0) + slg.fillna(0)) * 1000).round().astype(int)
         grouped = grouped.rename(columns={"SO": "K"})
-        return grouped[["TORNEO", *OFFENSE_DISPLAY_COLUMNS]]
+        return grouped[["TORNEO", "AB", "H", "BB", "K", "R", "RBI", "AVG", "OPS", "HR"]]
     if kind == "pitching":
         grouped["IP"] = (grouped["OUTS"] // 3).astype(str) + "." + (grouped["OUTS"] % 3).astype(str)
         grouped["EFE"] = divide(7 * grouped["ER"], grouped["OUTS"] / 3).round(2)
@@ -840,7 +838,7 @@ if main == "Equipo":
         st.markdown(f'<div class="dridma-kpis">{items}</div>', unsafe_allow_html=True)
         if tab == "Ofensiva":
             render_table(offense_table.sort_values(["AVG", "H"], ascending=False),
-                ["Jugador", *OFFENSE_DISPLAY_COLUMNS], {"AVG": ".3f"})
+                ["Jugador", "AB", "H", "BB", "K", "R", "RBI", "AVG", "OPS", "2B", "3B", "HR", "TB", "HBP", "SH", "SF", "IBB", "SB", "CS"], {"AVG": ".3f"})
         elif tab == "Defensiva":
             render_table(defense_table.sort_values("PO", ascending=False), ["Jugador", "PO", "A", "E", "DP", "PB"])
         elif tab == "Picheo":
@@ -905,7 +903,7 @@ elif main == "Jugadores":
                     r = o.iloc[0]
                     stat_cards([("AVG", f'{r["AVG"]:.3f}' if pd.notna(r["AVG"]) else "鈥?),
                                 ("OPS", str(int(r["OPS"]))), ("HR", str(int(r["HR"])))])
-                    render_table(o, OFFENSE_DISPLAY_COLUMNS, {"AVG": ".3f"})
+                    render_table(o, ["AB", "H", "BB", "K", "R", "RBI", "2B", "3B", "TB", "HBP", "SH", "SF", "IBB", "SB", "CS"])
                     detail = player_tournament_table(player_offense, player, offense_fields, "offense")
                     if not detail.empty:
                         with st.expander("Ofensiva por torneo"):
@@ -934,9 +932,7 @@ elif main == "Jugadores":
                             by_team["AVG"] = divide(by_team["H"], by_team["AB"]).round(3)
                             by_team = by_team.sort_values(["AB", "H", "Equipo"], ascending=[False, False, True])
                             team_display = add_total_row(by_team, "Equipo")
-                            display_cols = ["Equipo", *OFFENSE_DISPLAY_COLUMNS]
-                            render_table(team_display.rename(columns={"SO": "K"}).reindex(columns=display_cols), display_cols, {"AVG": ".3f"})
-                            st.caption("鈥? indicador no calculado en este desglose.")
+                            render_table(team_display, ["Equipo", "AB", "H", "BB", "SO", "RBI", "AVG", "HR"], {"AVG": ".3f"})
                         if unresolved:
                             st.caption(f"{unresolved} aparici贸n(es) sin resultado confirmado o clasificable, excluidas de esta tabla.")
 
@@ -945,9 +941,7 @@ elif main == "Jugadores":
                             st.caption("No hay turnos confirmados contra lanzadores en los torneos seleccionados.")
                         else:
                             versus_display = add_total_row(versus, "Lanzador")
-                            display_cols = ["Lanzador", "Equipo", *OFFENSE_DISPLAY_COLUMNS]
-                            render_table(versus_display.rename(columns={"SO": "K"}).reindex(columns=display_cols), display_cols, {"AVG": ".3f"})
-                            st.caption("鈥? indicador no calculado en este desglose.")
+                            render_table(versus_display, ["Lanzador", "Equipo", "AB", "H", "BB", "SO", "RBI", "AVG", "HR"], {"AVG": ".3f"})
                         if unresolved:
                             st.caption(f"{unresolved} aparici贸n(es) sin resultado confirmado o clasificable, excluidas de esta tabla.")
 
